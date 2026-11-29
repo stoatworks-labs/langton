@@ -1,0 +1,290 @@
+{
+  "SW Langton": {
+    "uid": "LA01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Rule",
+        "type": "choice",
+        "options": [
+          "Langton (RL)",
+          "LLRR",
+          "RLLR",
+          "LRRRRRLLR",
+          "LLRRRLRLRLLR",
+          "RRLLLRLLLRRR",
+          "RLR"
+        ],
+        "default": "Langton (RL)",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ants",
+        "type": "range",
+        "min": 1.0,
+        "max": 8.0,
+        "default": 1.0
+      },
+      {
+        "name": "Speed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.46302521228790283
+      },
+      {
+        "name": "Reverse",
+        "type": "kept"
+      },
+      {
+        "name": "Pattern",
+        "type": "choice",
+        "options": [
+          "Empty",
+          "Soup"
+        ],
+        "default": "Empty",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Density",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Seed",
+        "type": "kept"
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Burst",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Reverse",
+        "type": "kept"
+      },
+      {
+        "name": "Cell Size",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5216424465179443
+      },
+      {
+        "name": "Gap",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Palette",
+        "type": "choice",
+        "options": [
+          "Phosphor",
+          "Heat",
+          "Ice",
+          "Mono",
+          "Spectrum"
+        ],
+        "default": "Phosphor",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Trail",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4954242408275604
+      },
+      {
+        "name": "Show Ants",
+        "type": "bool",
+        "default": true
+      }
+    ]
+  },
+  "SW Langton Over": {
+    "uid": "LA02",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Rule",
+        "type": "choice",
+        "options": [
+          "Langton (RL)",
+          "LLRR",
+          "RLLR",
+          "LRRRRRLLR",
+          "LLRRRLRLRLLR",
+          "RRLLLRLLLRRR",
+          "RLR"
+        ],
+        "default": "Langton (RL)",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ants",
+        "type": "range",
+        "min": 1.0,
+        "max": 8.0,
+        "default": 4.0
+      },
+      {
+        "name": "Speed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5795202255249023
+      },
+      {
+        "name": "Reverse",
+        "type": "kept"
+      },
+      {
+        "name": "Pattern",
+        "type": "choice",
+        "options": [
+          "Empty",
+          "Soup",
+          "Clip"
+        ],
+        "default": "Clip",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Density",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Seed",
+        "type": "kept"
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Burst",
+        "type": "kept"
+      },
+      {
+        "name": "Audio Reverse",
+        "type": "kept"
+      },
+      {
+        "name": "Cell Size",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5216424465179443
+      },
+      {
+        "name": "Gap",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Palette",
+        "type": "choice",
+        "options": [
+          "Phosphor",
+          "Heat",
+          "Ice",
+          "Mono",
+          "Spectrum"
+        ],
+        "default": "Phosphor",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Trail",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4954242408275604
+      },
+      {
+        "name": "Show Ants",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Clip Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Backdrop",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      }
+    ]
+  }
+}

@@ -7,6 +7,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace langton::diag
@@ -67,8 +69,18 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	//mkdir(2), a level at a time -- not `std::system( "mkdir -p '...'" )`,
+	//which spawned a shell on the GL thread (3-8 ms) and made nothing at all
+	//for a path with a quote in it (an O'Brien's home folder). An existing
+	//level fails with EEXIST, which is the point of -p.
+	std::string partial;
+	for( size_t i = 0; i < path.size(); ++i )
+	{
+		partial += path[ i ];
+		if( path[ i ] == '/' && partial.size() > 1 )
+			(void)mkdir( partial.c_str(), 0755 );
+	}
+	(void)mkdir( path.c_str(), 0755 );
 #endif
 }
 

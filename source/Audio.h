@@ -80,6 +80,13 @@ public:
 		priming = on;
 	}
 
+	/// The harness's negative control for the follower: a frame with no time
+	/// passed snaps every envelope to its target, as before the fix.
+	void SetSnapOnZeroDtForTest( bool on )
+	{
+		snapOnZeroDt = on;
+	}
+
 private:
 	std::array< float, kBins > binLevel {};
 	std::array< float, kBins > binPrevious {};
@@ -98,6 +105,7 @@ private:
 	/// Update().
 	bool primed = false;
 	bool priming = true;
+	bool snapOnZeroDt = false;
 
 	unsigned long long onsets = 0;
 };

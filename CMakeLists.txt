@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Langton
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES CXX
 )
 
@@ -75,12 +75,21 @@ add_library(langton_core OBJECT
     source/Shaders.cpp
     source/Langton.h
     source/Langton.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(langton_core PUBLIC source)
 target_link_libraries(langton_core PUBLIC ffgl::sdk)
 target_compile_definitions(langton_core PUBLIC LANGTON_VERSION="${PROJECT_VERSION}")
 set_target_properties(langton_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# LA01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(langton_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" LA01)
 
 # On Windows/Linux the SDK headers we include pull in <GL/glew.h>. The SDK links
 # GLEW privately, so consumers need it too for the include path (and for the

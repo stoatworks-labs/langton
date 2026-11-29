@@ -28,6 +28,7 @@ uniform ivec2 ClipRaster;
 uniform ivec2 Grid;
 uniform int Colours;
 uniform int MirrorForTest;
+uniform int AlphaTwiceForTest;
 out uint Level;
 
 void main()
@@ -37,7 +38,10 @@ void main()
 	if( MirrorForTest == 1 )
 		p.x = ClipRaster.x - 1 - p.x;
 	vec4 t  = texelFetch( Clip, p, 0 );
-	float b = clamp( max( max( t.r, t.g ), t.b ) * t.a, 0.0, 1.0 );
+	float b = max( max( t.r, t.g ), t.b );
+	if( AlphaTwiceForTest == 1 )
+		b *= t.a;
+	b       = clamp( b, 0.0, 1.0 );
 	Level   = min( uint( Colours - 1 ), uint( floor( b * float( Colours ) ) ) );
 }
 `;
@@ -62,6 +66,7 @@ uniform int IsEffect;
 uniform float ClipColour;
 uniform float Backdrop;
 uniform float MixAmount;
+uniform int StraightAlpha;
 uniform int PointSampleForTest;
 out vec4 FragColor;
 
@@ -117,8 +122,12 @@ void main()
 
 	if( IsEffect == 0 )
 	{
-		//Premultiplied: where nothing is painted the source is transparent.
+		//Where nothing is painted the source is transparent. Straight for
+		//Resolume: the colour divided back out of the coverage, held to 1
+		//where a painted cell's glow went past white.
 		FragColor = life;
+		if( StraightAlpha == 1 && life.a > 0.0 )
+			FragColor = vec4( min( life.rgb / life.a, vec3( 1.0 ) ), life.a );
 		return;
 	}
 	//The clip's own texel, fetched, not filtered: Mix 0 hands it back bit for bit.

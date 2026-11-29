@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Braided Road" uniqueId="LA01" className="SW Langton">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <VideoSource storage="0" name="VideoSource" type="GeneratorVideoSource">
+    <RenderPass name="SW Langton" type="FFGLGenerator" uniqueTypeId="LA01" uniqueId="3362609517567" baseType="Generator">
+      <Params name="Params">
+        <ParamChoice name="Rule" T="FLOAT" default="0" value="4" storeChoices="0"/>
+        <ParamRange name="Ants" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Speed" T="DOUBLE" default="0.46302521228790283" value="0.6003">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pattern" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Density" T="DOUBLE" default="0.20000000298023224" value="0.2">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Cell Size" T="DOUBLE" default="0.5216424465179443" value="0.4254">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Gap" T="DOUBLE" default="0.20000000298023224" value="0.15">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Palette" T="FLOAT" default="0" value="4" storeChoices="0"/>
+        <ParamRange name="Trail" T="DOUBLE" default="0.4954242408275604" value="0.4954">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Show Ants" T="BOOL" default="1" value="1"/>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="LA01"/>
+    </RenderPass>
+  </VideoSource>
+</Preset>

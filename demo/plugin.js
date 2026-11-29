@@ -570,6 +570,7 @@ function createRenderer(gl, quad) {
     setIvec2(p, 'Grid', cols, rows);
     p.setInt('Colours', st.world.Colours());
     p.setInt('MirrorForTest', 0);
+    p.setInt('AlphaTwiceForTest', 0);
     quad.draw();
     unbind(1);
 
@@ -696,6 +697,10 @@ function createRenderer(gl, quad) {
     p.set('ClipColour', st.isEffect ? clamp(host.clipColour, 0.0, 1.0) : 0.0);
     p.set('Backdrop', st.isEffect ? clamp(host.backdrop, 0.0, 1.0) : 0.0);
     p.set('MixAmount', st.isEffect ? clamp(host.mix, 0.0, 1.0) : 1.0);
+    // Premultiplied out, source and Over alike: this canvas is created with
+    // premultipliedAlpha. The plugin's source sets 1 here, because Resolume
+    // reads a source's pixels as straight colour.
+    p.setInt('StraightAlpha', 0);
     p.setInt('PointSampleForTest', 0);
     quad.draw();
     unbind(2);

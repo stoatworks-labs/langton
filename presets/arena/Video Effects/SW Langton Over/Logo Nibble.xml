@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Logo Nibble" uniqueId="LA02" className="SW Langton Over">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Langton Over" type="DryWetEffect" uniqueTypeId="LA02" uniqueId="7407651001315" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Langton Over" type="FFGLEffect" uniqueTypeId="LA02" uniqueId="3488252618879" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamChoice name="Rule" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ants" T="DOUBLE" default="4" value="4">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Speed" T="DOUBLE" default="0.5795202255249023" value="0.4498">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Pattern" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamRange name="Density" T="DOUBLE" default="0.20000000298023224" value="0.2">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Cell Size" T="DOUBLE" default="0.5216424465179443" value="0.5216">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Gap" T="DOUBLE" default="0.20000000298023224" value="0.2">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Palette" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Trail" T="DOUBLE" default="0.4954242408275604" value="0.6">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Show Ants" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Clip Colour" T="DOUBLE" default="0" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Backdrop" T="DOUBLE" default="0.3499999940395355" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="LA02"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

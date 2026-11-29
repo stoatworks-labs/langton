@@ -1,0 +1,205 @@
+{
+  "SW Langton": {
+    "kind": "source",
+    "uid": "LA01",
+    "keep": [
+      "Audio",
+      "Audio Burst",
+      "Audio Reverse",
+      "Seed",
+      "Reverse"
+    ],
+    "presets": [
+      {
+        "name": "Highway on Cue",
+        "params": {
+          "Rule": "Langton (RL)",
+          "Ants": 1,
+          "Speed": 0.5,
+          "Pattern": "Empty",
+          "Density": 0.2,
+          "Cell Size": 0.5216,
+          "Gap": 0.2,
+          "Palette": "Phosphor",
+          "Trail": 0.2954,
+          "Show Ants": true
+        }
+      },
+      {
+        "name": "Square",
+        "params": {
+          "Rule": "LRRRRRLLR",
+          "Ants": 1,
+          "Speed": 0.6667,
+          "Pattern": "Empty",
+          "Density": 0.2,
+          "Cell Size": 0.2499,
+          "Gap": 0.2,
+          "Palette": "Ice",
+          "Trail": 0.4954,
+          "Show Ants": true
+        }
+      },
+      {
+        "name": "Eight Ants Soup",
+        "params": {
+          "Rule": "LLRR",
+          "Ants": 8,
+          "Speed": 0.5502,
+          "Pattern": "Soup",
+          "Density": 0.3,
+          "Cell Size": 0.4254,
+          "Gap": 0.1,
+          "Palette": "Heat",
+          "Trail": 0.6,
+          "Show Ants": true
+        }
+      },
+      {
+        "name": "Braided Road",
+        "params": {
+          "Rule": "LLRRRLRLRLLR",
+          "Ants": 1,
+          "Speed": 0.6003,
+          "Pattern": "Empty",
+          "Density": 0.2,
+          "Cell Size": 0.4254,
+          "Gap": 0.15,
+          "Palette": "Spectrum",
+          "Trail": 0.4954,
+          "Show Ants": true
+        }
+      },
+      {
+        "name": "Triangle",
+        "params": {
+          "Rule": "RRLLLRLLLRRR",
+          "Ants": 1,
+          "Speed": 0.5502,
+          "Pattern": "Empty",
+          "Density": 0.2,
+          "Cell Size": 0.4254,
+          "Gap": 0.2,
+          "Palette": "Heat",
+          "Trail": 0.4954,
+          "Show Ants": true
+        }
+      },
+      {
+        "name": "Fine Mono",
+        "params": {
+          "Rule": "RLR",
+          "Ants": 4,
+          "Speed": 0.7462,
+          "Pattern": "Empty",
+          "Density": 0.2,
+          "Cell Size": 0.0963,
+          "Gap": 0.0,
+          "Palette": "Mono",
+          "Trail": 0.4,
+          "Show Ants": false
+        }
+      }
+    ]
+  },
+  "SW Langton Over": {
+    "kind": "effect",
+    "uid": "LA02",
+    "keep": [
+      "Audio",
+      "Audio Burst",
+      "Audio Reverse",
+      "Seed",
+      "Reverse",
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Logo Nibble",
+        "params": {
+          "Rule": "Langton (RL)",
+          "Ants": 4,
+          "Speed": 0.4498,
+          "Pattern": "Clip",
+          "Density": 0.2,
+          "Cell Size": 0.5216,
+          "Gap": 0.2,
+          "Palette": "Phosphor",
+          "Trail": 0.6,
+          "Show Ants": true,
+          "Clip Colour": 1.0,
+          "Backdrop": 0.0
+        }
+      },
+      {
+        "name": "Windows",
+        "params": {
+          "Rule": "LLRR",
+          "Ants": 8,
+          "Speed": 0.5795,
+          "Pattern": "Clip",
+          "Density": 0.2,
+          "Cell Size": 0.4254,
+          "Gap": 0.3,
+          "Palette": "Mono",
+          "Trail": 0.0,
+          "Show Ants": false,
+          "Clip Colour": 1.0,
+          "Backdrop": 0.0
+        }
+      },
+      {
+        "name": "Heat Map",
+        "params": {
+          "Rule": "LRRRRRLLR",
+          "Ants": 4,
+          "Speed": 0.6003,
+          "Pattern": "Clip",
+          "Density": 0.2,
+          "Cell Size": 0.4254,
+          "Gap": 0.1,
+          "Palette": "Heat",
+          "Trail": 0.4954,
+          "Show Ants": true,
+          "Clip Colour": 0.0,
+          "Backdrop": 0.2
+        }
+      },
+      {
+        "name": "Spectrum Levels",
+        "params": {
+          "Rule": "LLRRRLRLRLLR",
+          "Ants": 2,
+          "Speed": 0.5502,
+          "Pattern": "Clip",
+          "Density": 0.2,
+          "Cell Size": 0.3474,
+          "Gap": 0.15,
+          "Palette": "Spectrum",
+          "Trail": 0.4954,
+          "Show Ants": true,
+          "Clip Colour": 0.0,
+          "Backdrop": 0.0
+        }
+      },
+      {
+        "name": "Ghost",
+        "params": {
+          "Rule": "LLRR",
+          "Ants": 4,
+          "Speed": 0.5795,
+          "Pattern": "Clip",
+          "Density": 0.2,
+          "Cell Size": 0.5216,
+          "Gap": 0.2,
+          "Palette": "Ice",
+          "Trail": 0.6954,
+          "Show Ants": true,
+          "Clip Colour": 0.5,
+          "Backdrop": 0.8
+        }
+      }
+    ]
+  }
+}

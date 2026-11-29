@@ -1,5 +1,7 @@
 #include "Langton.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Hash.h"
@@ -33,6 +35,12 @@ constexpr int kClockVotes = 4;
 /// Host seconds. A bigger forward step, or any backward one, is a jump -- a
 /// clip trigger or a scrub -- and no time passes across it.
 constexpr double kMaxFrameDelta = 1.0;
+/// Resolume draws each instant two or more times (output, preview,
+/// thumbnails), restating the same time. A draw whose host time moved by less
+/// than this is the last frame again; more than kMaxRepeats in a row is a
+/// stopped clock, and then every draw counts again (the fleet's guard).
+constexpr double kRepeatSeconds = 0.0005;
+constexpr int kMaxRepeats       = 8;
 
 struct Look
 {
@@ -81,6 +89,18 @@ static_assert( PT_COUNT - PT_ABOUT_TEXT == stoatworks::about::kParamCount,
                "the About run no longer matches StoatworksAbout.h" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	langton::diag::init();
+	langton::diag::info( message );
+}
+} // namespace
+
 LangtonPlugin::LangtonPlugin( bool effect ) :
 	isEffect( effect ),
 	hostOrder( HostOrder( effect ) )
@@ -182,6 +202,10 @@ LangtonPlugin::LangtonPlugin( bool effect ) :
 		}
 		SetParamGroup( host, GroupOf( id ) );
 	}
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 LangtonPlugin::~LangtonPlugin() = default;
@@ -189,6 +213,10 @@ LangtonPlugin::~LangtonPlugin() = default;
 //---------------------------------------------------------------------------
 FFResult LangtonPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The quad is built through ffglex, whose scoped bindings leave the vertex
+	//array and array buffer at 0, and the blank clip is uploaded on the active
+	//unit: the host's own come back on the way out, whichever way that is.
+	ScopedGLState restore;
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer="
 	            + glStringOrUnknown( GL_RENDERER ) + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -236,9 +264,23 @@ FFResult LangtonPlugin::InitGL( const FFGLViewportStruct* vp )
 }
 
 //---------------------------------------------------------------------------
+bool LangtonPlugin::IsRepeatDraw()
+{
+	if( !repeatGuard || hostTime < 0.0 || lastHostTime < 0.0 )
+		return false;
+	//In host units until the unit is decided: a repeat restates the time
+	//exactly, and a real frame moves it by far more than this in either unit.
+	const double moved = ( hostTime - lastHostTime ) * ( clockScale != 0.0 ? clockScale : 1.0 );
+	if( moved >= 0.0 && moved < kRepeatSeconds && ++repeatRun <= kMaxRepeats )
+		return true;
+	repeatRun = 0;
+	return false;
+}
+
+//---------------------------------------------------------------------------
 void LangtonPlugin::UpdateClock()
 {
-	const double wallNow = wallSeconds();
+	const double wallNow = wallOverride >= 0.0 ? wallOverride : wallSeconds();
 	if( wallStart < 0.0 )
 		wallStart = wallNow;
 	const double raw = hostTime;
@@ -299,6 +341,7 @@ void LangtonPlugin::seed( const FFGLTextureStruct* input, int width, int height 
 			setIvec2( sampleShader, "Grid", grid.cols, grid.rows );
 			sampleShader.Set( "Colours", world.Colours() );
 			sampleShader.Set( "MirrorForTest", mirrorForTest ? 1 : 0 );
+			sampleShader.Set( "AlphaTwiceForTest", alphaTwiceForTest ? 1 : 0 );
 			quad.Draw();
 			unbindTextureUnits( 1 );
 		}
@@ -367,83 +410,98 @@ FFResult LangtonPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	glDisable( GL_BLEND );
 
 	//-------------------------------------------------------------------
-	// Time: the host's, as real elapsed seconds, frame to frame, in double.
+	// A repeat: Resolume drawing the same instant again (the output, the
+	// preview, a thumbnail). It shows the walk already made and advances
+	// nothing: not the clock or its unit vote, not the audio analyser, not
+	// the buttons, not the walk. Only the composite runs, at whatever raster
+	// this draw asks for. Without this, a vote the repeats starved left the
+	// plugin on its wall clock, and on that clock a repeat drawn later in the
+	// frame walked on: the preview a few dozen steps ahead of the output.
 	//-------------------------------------------------------------------
-	UpdateClock();
-	if( settledJump )
+	const bool repeat = IsRepeatDraw();
+	double dt         = 0.0;
+	if( !repeat )
 	{
-		lastNow     = -1.0;
-		settledJump = false;
-	}
-	double dt = 0.0;
-	if( lastNow >= 0.0 )
-	{
-		const double stepTime = floatClockForTest
-		                            ? static_cast< double >( static_cast< float >( now ) - static_cast< float >( lastNow ) )
-		                            : now - lastNow;
-		if( stepTime < 0.0 || stepTime > kMaxFrameDelta )
-			analyser.Reset();
-		else
-			dt = stepTime;
-	}
-	lastNow = now;
-	frameDt = dt;
+		lastHostTime = hostTime;
 
-	//-------------------------------------------------------------------
-	// Audio: an onset is a burst of rounds, and with Audio Reverse it turns
-	// time round.
-	//-------------------------------------------------------------------
-	{
-		float bins[ audio::kBins ] = {};
-		int binCount               = 0;
-		if( const ParamInfo* info = FindParamInfo( static_cast< unsigned int >( idToHost[ PT_AUDIO ] ) ) )
+		//-------------------------------------------------------------------
+		// Time: the host's, as real elapsed seconds, frame to frame, in double.
+		//-------------------------------------------------------------------
+		UpdateClock();
+		if( settledJump )
 		{
-			binCount = static_cast< int >( std::min< size_t >( info->elements.size(), audio::kBins ) );
-			for( int i = 0; i < binCount; ++i )
-				bins[ i ] = info->elements[ static_cast< size_t >( i ) ].value;
+			lastNow     = -1.0;
+			settledJump = false;
 		}
-		audio::Settings settings;
-		analyser.SetPrimingForTest( !unprimed );
-		analyser.Update( bins, binCount, static_cast< float >( dt ), settings );
-		const long long burst  = BurstFromParam( params[ PT_AUDIO_BURST ] );
-		const bool turnRound   = params[ PT_AUDIO_REVERSE ] > 0.5f;
-		if( analyser.Fired() && ( burst > 0 || turnRound ) )
+		if( lastNow >= 0.0 )
 		{
-			++onsetsUsed;
-			pendingRounds += burst;
-			if( turnRound )
-				audioReversed = !audioReversed;
+			const double stepTime = floatClockForTest
+			                            ? static_cast< double >( static_cast< float >( now ) - static_cast< float >( lastNow ) )
+			                            : now - lastNow;
+			if( stepTime < 0.0 || stepTime > kMaxFrameDelta )
+				analyser.Reset();
+			else
+				dt = stepTime;
 		}
-	}
+		lastNow = now;
+		frameDt = dt;
 
-	//-------------------------------------------------------------------
-	// The buttons (a press is the rising edge), and what reseeds. A new Seed
-	// starts its sequence of soups again before a Reseed press is read, so a
-	// press in the same frame takes the next one (conway's order).
-	//-------------------------------------------------------------------
-	{
-		const bool stepDown = params[ PT_STEP ] > 0.5f;
-		if( stepDown && !stepHeld )
-			++pendingRounds;
-		stepHeld = stepDown;
-		const int seedValue = static_cast< int >( std::clamp( std::lround( params[ PT_SEED ] ), 0L, 9999L ) );
-		if( seedValue != lastSeed )
+		//-------------------------------------------------------------------
+		// Audio: an onset is a burst of rounds, and with Audio Reverse it turns
+		// time round.
+		//-------------------------------------------------------------------
 		{
-			seedSerial = 0;
-			needSeed   = true;
+			float bins[ audio::kBins ] = {};
+			int binCount               = 0;
+			if( const ParamInfo* info = FindParamInfo( static_cast< unsigned int >( idToHost[ PT_AUDIO ] ) ) )
+			{
+				binCount = static_cast< int >( std::min< size_t >( info->elements.size(), audio::kBins ) );
+				for( int i = 0; i < binCount; ++i )
+					bins[ i ] = info->elements[ static_cast< size_t >( i ) ].value;
+			}
+			audio::Settings settings;
+			analyser.SetPrimingForTest( !unprimed );
+			analyser.Update( bins, binCount, static_cast< float >( dt ), settings );
+			const long long burst  = BurstFromParam( params[ PT_AUDIO_BURST ] );
+			const bool turnRound   = params[ PT_AUDIO_REVERSE ] > 0.5f;
+			if( analyser.Fired() && ( burst > 0 || turnRound ) )
+			{
+				++onsetsUsed;
+				pendingRounds += burst;
+				if( turnRound )
+					audioReversed = !audioReversed;
+			}
 		}
-		lastSeed              = seedValue;
-		const bool reseedDown = params[ PT_RESEED ] > 0.5f;
-		if( reseedDown && !reseedHeld )
+
+		//-------------------------------------------------------------------
+		// The buttons (a press is the rising edge), and what reseeds. A new Seed
+		// starts its sequence of soups again before a Reseed press is read, so a
+		// press in the same frame takes the next one (conway's order).
+		//-------------------------------------------------------------------
 		{
-			++seedSerial;
-			needSeed = true;
+			const bool stepDown = params[ PT_STEP ] > 0.5f;
+			if( stepDown && !stepHeld )
+				++pendingRounds;
+			stepHeld = stepDown;
+			const int seedValue = static_cast< int >( std::clamp( std::lround( params[ PT_SEED ] ), 0L, 9999L ) );
+			if( seedValue != lastSeed )
+			{
+				seedSerial = 0;
+				needSeed   = true;
+			}
+			lastSeed              = seedValue;
+			const bool reseedDown = params[ PT_RESEED ] > 0.5f;
+			if( reseedDown && !reseedHeld )
+			{
+				++seedSerial;
+				needSeed = true;
+			}
+			reseedHeld        = reseedDown;
+			const int pattern = OptionIndex( params[ PT_PATTERN ], PatternCount( isEffect ) );
+			if( pattern != lastPattern )
+				needSeed = true;
+			lastPattern = pattern;
 		}
-		reseedHeld        = reseedDown;
-		const int pattern = OptionIndex( params[ PT_PATTERN ], PatternCount( isEffect ) );
-		if( pattern != lastPattern )
-			needSeed = true;
-		lastPattern = pattern;
 	}
 
 	//-------------------------------------------------------------------
@@ -495,8 +553,10 @@ FFResult LangtonPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 
 	//-------------------------------------------------------------------
 	// A Rule change carries the field on under the new rule; an Ants change
-	// puts the ants back at their start places on the same field.
+	// puts the ants back at their start places on the same field. A repeat
+	// leaves both, and the walk, to the next frame.
 	//-------------------------------------------------------------------
+	if( !repeat )
 	{
 		const int ruleIndex = OptionIndex( params[ PT_RULE ], ant::kRuleCount );
 		if( ruleIndex != lastRule )
@@ -517,18 +577,21 @@ FFResult LangtonPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	// kMaxRoundsPerFrame; the harness's on top. Reverse and the audio's turn
 	// combine: either one alone runs time backwards.
 	//-------------------------------------------------------------------
-	const double speed     = SpeedFromParam( params[ PT_SPEED ] );
-	const long long owed   = clock.Advance( speed, dt, kMaxRoundsPerFrame );
-	const long long rounds = std::min( owed + pendingRounds, kMaxRoundsPerFrame ) + testRounds;
-	pendingRounds          = 0;
-	testRounds             = 0;
-	//Audio Reverse off hands time back to Reverse: the onsets' turns are
-	//forgotten, or switching it off after an odd number of them would leave
-	//the ants walking backwards with Reverse unticked.
-	if( params[ PT_AUDIO_REVERSE ] <= 0.5f )
-		audioReversed = false;
-	reversedNow = ( params[ PT_REVERSE ] > 0.5f ) != audioReversed;
-	world.Step( rounds, reversedNow );
+	if( !repeat )
+	{
+		const double speed     = SpeedFromParam( params[ PT_SPEED ] );
+		const long long owed   = clock.Advance( speed, dt, kMaxRoundsPerFrame );
+		const long long rounds = std::min( owed + pendingRounds, kMaxRoundsPerFrame ) + testRounds;
+		pendingRounds          = 0;
+		testRounds             = 0;
+		//Audio Reverse off hands time back to Reverse: the onsets' turns are
+		//forgotten, or switching it off after an odd number of them would
+		//leave the ants walking backwards with Reverse unticked.
+		if( params[ PT_AUDIO_REVERSE ] <= 0.5f )
+			audioReversed = false;
+		reversedNow = ( params[ PT_REVERSE ] > 0.5f ) != audioReversed;
+		world.Step( rounds, reversedNow );
+	}
 
 	upload();
 	composite( input, hostViewport, pgl->HostFBO, width, height );
@@ -591,6 +654,7 @@ void LangtonPlugin::composite( const FFGLTextureStruct* input, const GLint* host
 	compositeShader.Set( "ClipColour", isEffect ? std::clamp( params[ PT_CLIP_COLOUR ], 0.0f, 1.0f ) : 0.0f );
 	compositeShader.Set( "Backdrop", isEffect ? std::clamp( params[ PT_BACKDROP ], 0.0f, 1.0f ) : 0.0f );
 	compositeShader.Set( "MixAmount", isEffect ? std::clamp( params[ PT_MIX ], 0.0f, 1.0f ) : 1.0f );
+	compositeShader.Set( "StraightAlpha", !isEffect && !premultipliedSourceForTest ? 1 : 0 );
 	compositeShader.Set( "PointSampleForTest", pointSampleForTest ? 1 : 0 );
 	quad.Draw();
 	unbindTextureUnits( 2 );
@@ -599,6 +663,7 @@ void LangtonPlugin::composite( const FFGLTextureStruct* input, const GLint* host
 //---------------------------------------------------------------------------
 FFResult LangtonPlugin::DeInitGL()
 {
+	ScopedGLState restore;
 	for( FFGLShader* shader : { &sampleShader, &compositeShader } )
 		shader->FreeGLResources();
 	quad.Release();

@@ -196,9 +196,10 @@ check_bundle "$BUILD/Langton Over.bundle" "Langton Over" "com.stoatworks.ffgl.la
 #---------------------------------------------------------------------------
 step "Checks (this Mac's GPU, 1280x720 and 320x180)"
 #---------------------------------------------------------------------------
-# Every claim the README makes, in the order the README makes them.
-CHECKS="highway reverse clock coverage look over-check prime resize state"
-for check in literature engine $CHECKS clock-law cues names; do
+# Every claim the README makes, in the order the README makes them, then the
+# host's contract: the GL state, straight alpha out of the source.
+CHECKS="highway reverse clock coverage look over-check prime resize state alpha"
+for check in diag literature engine $CHECKS clock-law cues names follower; do
 	if out=$( "$LNTEST" --$check 2>&1 ); then
 		printf '   ok   lntest --%s: %s\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' ) checks"
 	else
@@ -206,6 +207,43 @@ for check in literature engine $CHECKS clock-law cues names; do
 		fail "lntest --$check"
 	fi
 done
+
+#---------------------------------------------------------------------------
+step "Repeats (Resolume draws each instant two or more times)"
+#---------------------------------------------------------------------------
+# Output, preview and thumbnails each draw the same instant, the host's time
+# restated. A draw at the same instant must advance nothing -- not the walk,
+# the clock's unit vote or the audio analyser -- so three draws an instant
+# must give one draw's frames: --repeats in the harness (the unit vote live,
+# Resolume's milliseconds, music into Audio Burst), every check above again at
+# three draws an instant, and the pipe's bytes compared, beats and hi-hats in.
+if out=$( "$LNTEST" --repeats 2>&1 ); then
+	printf '   ok   lntest --repeats: %s checks\n' "$( printf '%s\n' "$out" | grep -c '^  ok' )"
+else
+	printf '%s\n' "$out" | grep -E 'FAIL' | sed 's/^/      /'
+	fail "lntest --repeats"
+fi
+for check in $CHECKS; do
+	if out=$( "$LNTEST" --$check --repeat 3 2>&1 ); then
+		printf '   ok   lntest --%s --repeat 3: %s checks\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
+	else
+		printf '%s\n' "$out" | grep -E 'FAIL' | sed 's/^/      /'
+		fail "lntest --$check --repeat 3"
+	fi
+done
+once=$( mktemp ); thrice=$( mktemp )
+"$LNTEST" --film 240 --size 160x90 --music --set "Audio Burst=0.3" --set "Audio Reverse=1" > "$once" 2>/dev/null \
+	|| fail "--film 240 --music"
+"$LNTEST" --film 240 --size 160x90 --music --set "Audio Burst=0.3" --set "Audio Reverse=1" --repeat 3 > "$thrice" 2>/dev/null \
+	|| fail "--film 240 --music --repeat 3"
+cmp -s "$once" "$thrice" || fail "the source's film at three draws an instant differs from one draw an instant"
+"$LNTEST" --film 240 --size 160x90 --over --music --set "Audio Burst=0.3" > "$once" 2>/dev/null \
+	|| fail "--over --film 240 --music"
+"$LNTEST" --film 240 --size 160x90 --over --music --set "Audio Burst=0.3" --repeat 3 > "$thrice" 2>/dev/null \
+	|| fail "--over --film 240 --music --repeat 3"
+cmp -s "$once" "$thrice" || fail "the Over's film at three draws an instant differs from one draw an instant"
+rm -f "$once" "$thrice"
+echo "ok   --film 240, music into Audio Burst (and Audio Reverse on the source): source and Over byte-identical at 1 and 3 draws an instant"
 
 #---------------------------------------------------------------------------
 step "Software renderer (CI's, at 320x180)"
@@ -294,6 +332,23 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+step "Arena presets"
+#---------------------------------------------------------------------------
+# The XML compiled into both plugins (presets/arena/**.xml) must be what
+# presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
+
 
 #---------------------------------------------------------------------------
 step "Cost"

@@ -28,7 +28,10 @@ void main()
 // colours. The pixel is found in INTEGER arithmetic -- floor( ( c + 1/2 ) x
 // raster / grid ) as ( 2c + 1 ) raster / ( 2 grid ) -- so which pixel decides
 // a cell is exact on any GPU (conway's). Brightness is the brightest channel
-// times alpha, not luma (radar's lesson: a saturated blue has luma 0.07).
+// times alpha, not luma (radar's lesson: a saturated blue has luma 0.07) --
+// and the clip comes in PREMULTIPLIED, so its brightest channel already is
+// that. Multiplied by alpha again, as up to 0.1.0, a keyed clip's soft edge
+// read as alpha squared: white at alpha 0.5 the level of a 0.25 grey.
 // Level k of n covers brightness [ k/n, (k+1)/n ).
 //===========================================================================
 const char* const kSampleFragment = R"(
@@ -37,6 +40,7 @@ uniform ivec2 ClipRaster;
 uniform ivec2 Grid;
 uniform int Colours;
 uniform int MirrorForTest;
+uniform int AlphaTwiceForTest;
 out uint Level;
 
 void main()
@@ -46,7 +50,10 @@ void main()
 	if( MirrorForTest == 1 )
 		p.x = ClipRaster.x - 1 - p.x;
 	vec4 t  = texelFetch( Clip, p, 0 );
-	float b = clamp( max( max( t.r, t.g ), t.b ) * t.a, 0.0, 1.0 );
+	float b = max( max( t.r, t.g ), t.b );
+	if( AlphaTwiceForTest == 1 )
+		b *= t.a;
+	b       = clamp( b, 0.0, 1.0 );
 	Level   = min( uint( Colours - 1 ), uint( floor( b * float( Colours ) ) ) );
 }
 )";
@@ -62,7 +69,12 @@ void main()
 // colour k the palette's k; a cell an ant stood on glows in TrailColour at
 // exp( -age / Trail ), age in ant steps on the
 // activity clock (uint subtraction, so it survives the clock wrapping); an
-// ant's own cell is AntColour, whole.
+// ant's own cell is AntColour, whole. The source's LAST step, with
+// StraightAlpha (the plugin sets it; the browser demo's premultiplied canvas
+// does not), unpremultiplies: Resolume reads a SOURCE's pixels as straight
+// colour (an effect's as premultiplied), so premultiplied, as up to 0.1.0, a
+// trail on an empty cell faded at its alpha squared and every cell's soft
+// edge was a dark ring.
 //===========================================================================
 const char* const kCompositeFragment = R"(
 uniform usampler2D State;
@@ -83,6 +95,7 @@ uniform int IsEffect;
 uniform float ClipColour;
 uniform float Backdrop;
 uniform float MixAmount;
+uniform int StraightAlpha;
 uniform int PointSampleForTest;
 out vec4 FragColor;
 
@@ -138,8 +151,12 @@ void main()
 
 	if( IsEffect == 0 )
 	{
-		//Premultiplied: where nothing is painted the source is transparent.
+		//Where nothing is painted the source is transparent. Straight for
+		//Resolume: the colour divided back out of the coverage, held to 1
+		//where a painted cell's glow went past white.
 		FragColor = life;
+		if( StraightAlpha == 1 && life.a > 0.0 )
+			FragColor = vec4( min( life.rgb / life.a, vec3( 1.0 ) ), life.a );
 		return;
 	}
 	//The clip's own texel, fetched, not filtered: Mix 0 hands it back bit for bit.

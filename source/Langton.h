@@ -132,6 +132,34 @@ public:
 	{
 		unprimed = on;
 	}
+	/// --repeats' negative control: every draw counted as a frame.
+	void SetRepeatGuardForTest( bool on )
+	{
+		repeatGuard = on;
+	}
+	/// --repeats: the wall clock the unit vote and the fallback read, in
+	/// seconds, set by the harness; negative is the real one.
+	void SetWallClockForTest( double seconds )
+	{
+		wallOverride = seconds;
+	}
+	/// --follower's negative control, through the plugin: the analyser's old
+	/// rule, a frame with no time passed snapping every envelope.
+	void SetSnapOnZeroDtForTest( bool on )
+	{
+		analyser.SetSnapOnZeroDtForTest( on );
+	}
+	/// --alpha's negative control: the source written premultiplied.
+	void SetPremultipliedSourceForTest( bool on )
+	{
+		premultipliedSourceForTest = on;
+	}
+	/// --alpha's negative control: the Over's sample takes the premultiplied
+	/// clip's brightness times its alpha again.
+	void SetAlphaTwiceForTest( bool on )
+	{
+		alphaTwiceForTest = on;
+	}
 
 	GLuint StateTextureID() const
 	{
@@ -159,6 +187,7 @@ public:
 	}
 
 private:
+	bool IsRepeatDraw();
 	void UpdateClock();
 	uint32_t seedSalt() const;
 	void seed( const FFGLTextureStruct* input, int width, int height );
@@ -189,6 +218,12 @@ private:
 	bool settledJump = false;
 	double frameDt   = 0.0;
 	StepClock clock;
+	/// The host time the last frame that counted was drawn at, and how many
+	/// draws in a row since have restated it (IsRepeatDraw).
+	double lastHostTime = -1.0;
+	int repeatRun       = 0;
+	bool repeatGuard    = true;
+	double wallOverride = -1.0;
 
 	bool needSeed       = true;
 	uint32_t seedSerial = 0;
@@ -212,6 +247,8 @@ private:
 	bool mirrorForTest        = false;
 	bool floatClockForTest    = false;
 	bool clearOnResizeForTest = false;
+	bool premultipliedSourceForTest = false;
+	bool alphaTwiceForTest          = false;
 };
 
 } // namespace langton
