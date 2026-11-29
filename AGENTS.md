@@ -7,6 +7,12 @@ resolume plugin that plays langton's ant"), straight after conway, whose
 shape it reuses. The spec is `~/Projects/resolume/specs/SPEC-langton.md`; the
 briefs are `~/Projects/resolume/specs/BRIEF.md` and `BRIEF-ADDENDUM.md`.
 
+Public at github.com/stoatworks-labs/langton, released at **v0.1.0** on
+2026-10-20. **v0.1.1** adds Arena-native presets (eleven, below) and the fixes
+under "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has
+only driven it through its REST API (the presets: the first time either plugin
+was in Resolume on a Mac); v0.1.1 on Windows: WINDOWS_PENDING.
+
 ## The one idea
 
 **An ant on a grid turns right on a white cell and left on a black one, flips
@@ -25,6 +31,13 @@ and finds the same walk there.
 
 ## How a frame goes
 
+0. **Repeat?** (v0.1.1, `IsRepeatDraw`): the fleet's guard. A draw whose host
+   time moved by less than `kRepeatSeconds` (0.0005; in host units until the
+   unit is voted, since a repeat restates the time exactly) is the last instant
+   drawn again, for up to `kMaxRepeats` (8) in a row; more is a stopped clock and
+   every draw counts again. A repeat skips steps 1–3, 7 and 8: no clock, no vote,
+   no analyser, no buttons, no Rule/Ants change, no walk. It still follows the
+   raster (4–6) and uploads and composites (9).
 1. **Time** (`Langton.cpp`, `Clock.h`): the host's elapsed time, frame to frame,
    in double (the unit voted against the wall clock, rosette's code via radar
    and conway); a jump (backwards, or over 1 s) passes no time and resets the
@@ -33,7 +46,9 @@ and finds the same walk there.
 2. **Audio**: the primed onset analyser; an onset adds Audio Burst rounds and,
    with Audio Reverse, flips the direction of time. Audio Reverse off forgets
    the flips, so time follows Reverse again (it used to latch: found while
-   writing the guide, 2026-10-20; `--prime` checks it).
+   writing the guide, 2026-10-20; `--prime` checks it). From v0.1.1 a frame with
+   dt 0 moves no envelope at all; only the first frame since construction or a
+   `Reset()` may snap (`coefficient()` in `Audio.cpp`).
 3. **Buttons**: Step adds a round on its rising edge. Seed is read BEFORE
    Reseed (conway's sweep found the other order swallows a press); a Seed or
    Pattern change reseeds.
@@ -78,18 +93,25 @@ the CPU's walk can part.
 
 Conway's box filter: each pixel is the cells it overlaps, each weighted by the
 exact area of overlap with its painted square (the cell inset by Gap / 2). A
-cell is the palette's colour for its own (colour 0 is nothing; the source is
-premultiplied, transparent there), plus TrailColour × exp( −age / Trail ) if
-visited, and AntColour where an ant stands. `--coverage` checks the filter
+cell is the palette's colour for its own (colour 0 is nothing, transparent in
+the source), plus TrailColour × exp( −age / Trail ) if visited, and AntColour
+where an ant stands. The filter sums premultiplied; from v0.1.1 the source then
+writes **straight alpha** (`StraightAlpha`, set only by the plugin: the colour
+divided back out of the coverage, held to 1 where a glow went past white),
+because Resolume reads a source's pixels as straight. The Over writes
+premultiplied, as an effect's output is read. `--coverage` checks the filter
 (Mono, no trail, no ants: every painted cell is white), `--look` the colours
 (cells of exactly 10 x 10 pixels, so the pixel at each cell's middle is that
-cell alone).
+cell alone), both through `Rig::Composited()`.
 
 ### The Over
 
 The clip is the ground ONCE, at the seed: its brightness (the brightest channel
 × alpha, radar's lesson: a saturated blue has luma 0.07) at each cell's centre,
-level k of n covering [ k/n, (k+1)/n ). The pixel is found in integer
+level k of n covering [ k/n, (k+1)/n ). Resolume hands an effect its clip
+premultiplied, so the brightest channel as it arrives already is that product;
+until v0.1.1 the sample pass multiplied by alpha again (`AlphaTwiceForTest`
+is that, for `--alpha`'s negative control). The pixel is found in integer
 arithmetic, ( 2c + 1 ) raster / ( 2 grid ), so which pixel decides a cell is
 exact on any GPU. After that the ants repaint it; the clip shows through as
 Backdrop, Clip Colour and Mix. Feeding the clip in continuously (conway's Feed)
@@ -149,11 +171,82 @@ no `M_PI`, `<cmath>` included, no `far`/`near`; the 4.10 reserved-word list; an
 option reads back 0..1 whatever its count; unique names as Arena addresses them;
 output alpha `mix( clip, 1, Mix )`; `clamp` never with lo > hi.
 
+### Resolume's habits, found for v0.1.1
+
+Each was a real defect in v0.1.0, and each has a check that fails on v0.1.0's
+code (the old-vs-new table is in the code commit, c911679).
+
+**A clock-unit vote must not move its wall-clock reference on a repeat draw.**
+Resolume draws each instant two or more times (output, preview, thumbnails) at
+one SetTime. The vote compared every draw's host step with the wall time since
+the last draw, so a repeat moved the wall reference and the next real frame's
+ratio was measured over a fraction of a frame. With the repeats late in the
+frame it never reached its four votes, stayed on the wall clock, and on the wall
+clock a repeat drawn later walked further: `--repeats` found 446 of 450 draws
+different from the one-draw frame and the unit never decided. And the analyser
+updated on every draw: with music into Audio Burst the source fired 28 onsets
+against 9 and walked 3,245–3,264 rounds against 2,048 (with the repeats in a
+burst, where the unit did decide, 372 of 450 draws still differed). **The guard
+(step 0 above) runs before the clock**, so a repeat moves nothing, the vote's
+baseline included. `SetWallClockForTest` paces the wall clock the vote reads,
+because the harness renders far faster than real time;
+`SetRepeatGuardForTest( false )` is the negative control.
+
+**An audio follower must not snap when no time has passed.** `coefficient()`
+returned 1 (snap) for dt 0, so every repeat dropped the adaptive flux floor to
+the repeat's flux, which is zero (the same spectrum), and the next real frame's
+smallest rise was an onset: Audio Burst and Audio Reverse fired as often as every
+80 ms. compander's bug, boreal's code: dt 0 is 0 (no movement), and only the
+first frame since construction or `Reset()` may snap. The plugin skips repeats
+itself; the analyser keeps the rule for any other caller. `--follower` (no GL)
+holds it: silence on a dt-0 frame releases nothing, a quieter frame drawn twice
+keeps its peak, and 10 s of music drawn twice a frame fires the same 24 onsets
+(v0.1.0: 112). `SetSnapOnZeroDtForTest` is the old rule.
+
+**A source's output is read as straight alpha; an effect's input arrives
+premultiplied** (measured in Arena 7.29 by downpour 1.0.12). v0.1.0 wrote the
+source premultiplied, so Resolume multiplied by alpha a second time: an empty
+cell's trail reached the composition at alpha squared, and part-covered pixels
+at a cell's edge were a dark rim. The Over took the premultiplied clip's
+brightest channel times alpha again, so a keyed clip's soft edges seeded a level
+low. Opaque pixels are unchanged either way. **A check comparing the source's
+output with a premultiplied expectation must go through `Rig::Composited()`**,
+which premultiplies the source's straight output (the Over's passes through as
+it is): `--coverage`, `--look`, `--pipe`/`--film` and `--out` all do, so videos
+and PNGs over black are as before. `--alpha` reads `Output()` raw on purpose.
+
+**GL state is put back, not zeroed.** `ScopedGLState` (`GLState.h`) now saves and
+restores the program, the draw and read framebuffers and the 2-D texture on
+units 0-7 (boreal's shape), and makes unit 0 active while the plugin draws, round
+InitGL, ProcessOpenGL and DeInitGL. InitGL built the quad through ffglex, whose
+scoped bindings left the host's vertex array and array buffer at 0, and uploaded
+the blank clip on whatever unit the host left active; every frame left the
+program and units 0-1 at 0, and the composite's `GL_FRAMEBUFFER` bind took the
+host's separate read framebuffer. `--state` now runs a host with its own
+non-zero bindings through InitGL, six frames (the first allocating, the third
+re-gridding, the fifth reseeding) and DeInitGL.
+
+**The log folder is made by mkdir(2), a level at a time.** `std::system( "mkdir
+-p '…'" )` in InitGL spawned a shell on the GL thread (4.6 ms) and made nothing
+for a path with a quote in it. The constructors never opened the log (28 µs and
+7 µs), but inside Arena or Avenue the first instance's constructor runs the
+preset installer, which writes Resolume's preset folder and logs through
+`presetLog`, which calls `diag::init` itself. So the constructor can touch the
+disk, once per process, only inside Resolume. `--diag` (no GL) times the first
+constructors and opens the log through a folder named with a quote, double
+quotes and a `$` (`LANGTON_LOG_DIR`); it must see the process's first
+constructor, so it runs first in `--offline`, or on its own.
+
 ## Would this hold on another rasteriser, at another raster?
 
 Every check runs at 1280x720 and at 320x180 on this Mac's GPU, and at 320x180
-on Apple's software renderer (`verify.sh`). CI runs only `--offline` and
-glslc: a macOS runner has no accelerated GL.
+on Apple's software renderer (`verify.sh`; not `--repeats`, which sets its own
+160x90). From v0.1.1 verify.sh's "Repeats" step runs `--repeats`, every GL check
+again at `--repeat 3`, and a 240-frame `--film` of each plugin with `--music`
+compared byte for byte at one and three draws an instant. CI runs only
+`--offline` and glslc: a macOS runner has no accelerated GL. `--offline` picks
+up `--diag` and `--follower` (no GL) and their negative control; none of the GL
+checks added for v0.1.1, the Repeats step or the Arena presets step runs in CI.
 
 | check | bound | why that number | raster / rasteriser |
 | --- | --- | --- | --- |
@@ -166,11 +259,16 @@ glslc: a macOS runner has no accelerated GL.
 | `--look` | 2e-5 | GLSL `exp` and float colours against double | measured 7.5e-6 |
 | `--over-check` | exact cells; Mix 0 bit for bit | integer pixel mapping; `texelFetch` and `mix( a, b, 0 ) = a` | both rasters, both rasterisers |
 | `--prime`, `--resize`, `--state`, `--names`, `--cues` | exact | counts, integer state, GL state | `--resize` crosses 1280x720 ↔ 320x180 ↔ 960x720 |
+| `--repeats` (v0.1.1) | byte for byte: every one of 450 draws the frame one draw makes; rounds and onsets equal | a repeat restates the host time, so the guard is exact: nothing may move | its own 160x90; Resolume's ms from 88,113.55 s, the vote live, the wall paced by `SetWallClockForTest`; GPU only |
+| `--alpha` (v0.1.1) | the source's painted pixels white within 1e-6; the trail within 2e-5 of exp( −age / Trail ); the Over's keyed and opaque cells the same level, Mix 0 bit for bit | dividing the coverage back out is one float divide per channel (measured 6e-8); GLSL `exp` as `--look` | both rasters, both rasterisers |
+| `--follower` (v0.1.1) | exact | dt 0 is a coefficient of exactly 0; onset counts are integers | CPU |
+| `--diag` (v0.1.1) | constructors under 2 ms; the folder made, the first line written | a shell's fork and exec is milliseconds, the parameter table microseconds | CPU; the process's first constructor and log |
 
 ## A check that cannot fail is not a check
 
 `lntest --negative` sets one wrong MODEL at a time and requires the check to
-fail. All 14 are detected:
+fail. All 18 are detected (14 before v0.1.1); `--offline` runs the five whose
+checks need no GL:
 
 | check | the wrong model |
 | --- | --- |
@@ -188,6 +286,10 @@ fail. All 14 are detected:
 | `--prime` | the harness expects an onset's turn to outlast Audio Reverse switched off |
 | `--resize` | the walk cleared on a resize |
 | `--cues` | every control ramps between keys |
+| `--repeats` (v0.1.1) | every draw counted as a frame: no repeat guard (`SetRepeatGuardForTest`) |
+| `--follower` (v0.1.1) | every envelope snaps on a frame with no time passed, the old rule (`SetSnapOnZeroDtForTest`) |
+| `--alpha` (v0.1.1) | the source written premultiplied (`SetPremultipliedSourceForTest`: `StraightAlpha` 0) |
+| `--alpha` (v0.1.1) | the Over's premultiplied clip multiplied by its alpha again (`AlphaTwiceForTest`) |
 
 The mirror-image ant is a good wrong model because so much of it is right: its
 turns are 104-periodic from step 9977 too, and it paints 720 cells by 10,000.
@@ -284,7 +386,15 @@ know:
   sample target read back as RED_INTEGER where the implementation offers it,
   else RGBA_INTEGER (WebGL2's guarantee) taking the red channel; the harness's
   test hooks (wrap skew, unturn sign, point sample, mirror, float clock, clear
-  on resize, dropped row) not ported, their uniforms sent as 0.
+  on resize, dropped row; from v0.1.1 the alpha taken twice) not ported, their
+  uniforms sent as 0.
+- **v0.1.1 on the page.** `StraightAlpha` is sent as 0 for both plugins: the
+  page's canvas is premultiplied, so it wants the composite's premultiplied
+  colour, where the plugin's source sets 1 for Resolume. The repeat guard and
+  the analyser's dt-0 rule are not ported (the page draws each frame once and has
+  no audio, so neither can arise), and the Arena presets are Resolume's menu, not
+  a control, so the page has none. The ONCE comparison below was made on v0.1.0
+  and has not been repeated.
 - **Differences, all said on the page**: the walk is a port (and how it is
   checked); no audio; events as toggles, integers as dropdowns, no About block;
   the clock is the page's seconds (no unit vote; Restart is a jump and the walk
@@ -307,6 +417,54 @@ know:
 - `stoatworks-backend/resolume-demo/sync.sh` does not list langton yet: add it,
   or the vendored kit here is one nothing checks.
 
+## Arena-native presets (v0.1.1)
+
+Eleven presets in Resolume's own preset menu, written by the fleet kit
+(`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`). SW Langton
+(`presets/arena/Sources/SW Langton/`): Highway on Cue (RL, 1,000/s, a 300-step
+trail: the guide's recipe), Square (LRRRRRLLR, 10,000/s, 377 rows), Eight Ants
+Soup (eight LLRR ants, a 30% soup, 2,000/s, 180 rows, a 10,000-step trail),
+Braided Road (LLRRRLRLRLLR, 4,000/s), Triangle (RRLLLRLLLRRR, 2,000/s), Fine
+Mono (four RLR ants, 30,000/s, 720 rows, no ant markers). SW Langton Over
+(`presets/arena/Video Effects/SW Langton Over/`): Logo Nibble (the guide's
+recipe), Windows, Heat Map, Spectrum Levels, Ghost. Each sets Rule, Ants,
+Speed, Pattern, Density, Cell Size, Gap, Palette, Trail and Show Ants; the
+Over's also Clip Colour and Backdrop, all with Pattern Clip. One ledger, `LA01`
+(`arena_presets_embed(langton_core … LA01)`).
+
+- **There is no Preset control, so every preset is Arena-only and
+  `presets/arena.json` is written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake` compiles that
+  in, so commit both: the build needs nothing but CMake. verify.sh's "Arena
+  presets" step runs the kit's `build . --check` and fails if the XML is stale;
+  it is skipped loudly when the kit is missing (`ARENA_PRESETS_KIT` overrides
+  the path).
+- **Choices are written by option NAME** ("Langton (RL)", "Soup", "Phosphor"),
+  looked up in `presets/arena-schema.json`'s stored values, never by position.
+- **`keep` (no preset touches them):** Audio (the FFT source picker), Audio
+  Burst, Audio Reverse, Seed (which soup) and Reverse (a live direction); the
+  Over also Mix and Arena's Opacity. Step and Reseed are events, never carried;
+  nor is the About block.
+- **A preset is a set of control changes, and the plugin treats it as one**: a
+  Rule change carries the field on, an Ants change re-places the ants, a Cell
+  Size change re-grids (cropping on bigger cells), and Pattern reseeds only if it
+  differs. So a preset does not start the walk afresh, and the Over's does not
+  re-read the clip, without Reseed; Density acts only with Pattern Soup. The
+  README and the guide say so.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the
+  control list into `presets/arena-schema.json` (redo it when a control
+  changes); `check` and `shots` need Arena restarted on the new build, because
+  it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only
+  inside Arena or Avenue. It replaces only a preset it wrote and the user hasn't
+  edited, and never deletes one, so a renamed or dropped preset stays on users'
+  disks: keep the names stable. `STOATWORKS_ARENA_PRESETS=off` stops it.
+  `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by
+  the kit's `sync.sh`: fix the master, never here.
+- In Arena 7.29 on macOS all eleven were listed, recalled exactly and drawn as
+  stills, never watched moving.
+
 ## Shape of the code
 
     source/Ant.{h,cpp}        the walk: rules, ants, step, inverse, soup, re-grid
@@ -316,6 +474,9 @@ know:
     source/Clock.h            the step clock
     source/PassBuffer.*       an integer-format texture + FBO, with a row upload
     source/Audio.*, GLState.h, Hash.h, Diag.*   the fleet's
+    source/ArenaPresets.{h,cpp}, cmake/ArenaPresets.cmake   the preset kit's installer, vendored
+    presets/arena.json        the eleven Arena presets, by hand; arena-schema.json harvested
+    presets/arena/            the preset XML, built by the kit, committed, compiled in
     tools/lntest/main.cpp     the harness
     tools/{verify,mutate,glslc}.sh, tools/sweep.py
     demo/                     the browser demo: plugin.js (the port), shaders.js (generated),
@@ -325,11 +486,23 @@ know:
 
 Verified, on this Mac: everything in the README's table, at two rasters, on the
 GPU and on Apple's software renderer; both bundles universal, ad-hoc signed,
-read by a host (oxbow) and rendered through.
+read by a host (oxbow) and rendered through. From v0.1.1 (2026-11-29),
+`tools/verify.sh` green on a fresh universal build, its oxbow, Repeats and Arena
+presets steps included, and, in Resolume Arena 7.29 on macOS, through its REST
+API only: both plugins loaded and their controls harvested
+(`arena_presets.py harvest`), all eleven presets listed and recalled exactly
+(`check`), and each drawn as a still on a test picture (`shots`). The first time
+either plugin was in Resolume on a Mac. Nobody has watched it in Arena's own
+window, and nothing has been in a show.
 
-Assumed: that Resolume calls the plugin as oxbow does; the clock unit on
-macOS; the FFT bins in a real host; anything on Windows (never built there).
-The palettes are chosen by eye.
+On Windows: v0.1.0 was gated in Arena 7.27.1 on win-lab (software rendering, no
+sound device; the README's status). v0.1.1 on Windows: WINDOWS_PENDING.
+
+Assumed: that Resolume calls the plugin as oxbow and the harness do (the repeat
+draws, straight alpha out of a source and a premultiplied clip into an effect
+are simulated as other fleet plugins measured them in Arena 7.29, not measured
+with this one); the clock unit on macOS; the FFT bins in a real host. The
+palettes are chosen by eye.
 
 ## Open design questions
 

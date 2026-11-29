@@ -20,7 +20,7 @@ harness, rather than captured from Resolume: ten thousand steps of chaos, then t
 off down and to the left. Pale cells are colour 1, the green ones are where the ant has walked
 lately (the trail), and the red cell at the end of the highway is the ant.*
 
-> **Before you rely on this:** it's at **v0.1.0**, the first release, and early days. The ant is
+> **Before you rely on this:** this is **v0.1.1**, and it's still early days. The ant is
 > measured rather than asserted, by a harness (`lntest`) that drives the plugins' own classes in a
 > headless GL context on an Apple M4 Max, at 1280×720 and 320×180 on the GPU and at 320×180 again
 > on Apple's software renderer. It asks the plugin's own walk for the published behaviour and gets
@@ -33,21 +33,33 @@ lately (the trail), and the red cell at the end of the highway is the ant.*
 > every frame is that walk, texel for texel. Every rule run out and back, by the clock and by hand,
 > ends with every cell and every ant where it started. Each pixel is the painted area it covers, to
 > within float rounding; the Over's seed is the clip's levels, cell for cell; and Mix 0 hands the
-> clip back bit for bit. Fourteen models broken on purpose and seven one-character changes to the
-> shipped code are all caught, and all 35 parameters over both plugins change the picture. On a Mac
-> the only host it's run in is the fleet's own test host, `oxbow`, which loads it as `SW Langton`
-> (`LA01`, a source) and `SW Langton Over` (`LA02`, an effect) and renders 120 frames through each,
-> so it has **never been loaded into Resolume on macOS**.
+> clip back bit for bit. Eighteen models broken on purpose and seven one-character changes to the
+> shipped code are all caught, and all 35 parameters over both plugins change the picture. On
+> macOS, Resolume has only driven v0.1.1 through Arena's REST API, the first time either plugin has
+> been in Resolume on a Mac: both load in Arena 7.29, and their eleven presets are listed, each
+> recalls exactly, and each was drawn there as a still on a test picture, never watched moving.
+> Nobody has looked at it in Arena's own window or used it in a show. The fleet's own test host,
+> `oxbow`, loads it as `SW Langton` (`LA01`, a source) and `SW Langton Over` (`LA02`, an effect) and
+> renders 120 frames through each.
 >
-> **On Windows it has been in Resolume.** In Arena 7.27.1 on win-lab (a virtual machine with
+> **On Windows, v0.1.0 has been in Resolume.** In Arena 7.27.1 on win-lab (a virtual machine with
 > software rendering, no GPU and no sound device), both plugins load and register as `SW Langton`
 > and `SW Langton Over`, every control is as declared, both render, and Arena's log stays clean:
-> all of the fleet's Arena checks that can run there passed, twice, the second time on this
-> release's own Windows download. Each control is measured against a still picture, which a walking
-> ant never quite is, so the verdicts are per run; both runs gave the same ones. In the source all
-> 12 controls it could measure changed the picture; in the Over 15 did and Reverse was too close to
+> all of the fleet's Arena checks that can run there passed, twice, the second time on v0.1.0's
+> own Windows download. Each control is measured against a still picture, which a walking ant
+> never quite is, so the verdicts are per run; both runs gave the same ones. In the source all 12
+> controls it could measure changed the picture; in the Over 15 did and Reverse was too close to
 > call. The three audio controls couldn't be tested without a sound device. Software rendering says
-> nothing about a GPU, or about speed.
+> nothing about a GPU, or about speed. v0.1.1 on Windows: WINDOWS_PENDING.
+>
+> **New in v0.1.1:** eleven presets in Resolume's own preset menu (see *Presets in Resolume's
+> preset menu*), and fixes. The preview, the output and the thumbnails show the same ants at the
+> same moment; Audio Burst and Audio Reverse fire on the beats rather than on almost any rise in the
+> music; SW Langton's trails fade at the rate Trail says and its cells have no dark rim over other
+> layers; SW Langton Over reads a keyed clip's soft edges at their real brightness; both plugins
+> give Resolume's drawing state back as they found it; and the log works whatever your home folder
+> is called. Each fix is proven by a harness check that fails on v0.1.0's code, not watched in
+> Resolume.
 >
 > No real audio has reached it anywhere: the audio controls have had the harness's synthetic beats
 > and nothing else. The palettes are picked by eye, and the only clip it's been measured on is the
@@ -147,6 +159,8 @@ un-happen into the grid they started from. See *Running it backwards*.
    on the field as it is.
 6. For your own footage: put **SW Langton Over** on a clip with bright shapes on a dark ground. Its
    bright parts are the painted cells, and four ants start walking them.
+7. For a ready-made look, pick one from the preset menu at the top of the panel, then press
+   **Reseed** (see *Presets in Resolume's preset menu* below).
 
 ---
 
@@ -211,6 +225,15 @@ the ants fall behind Speed rather than lurching to catch up.
 its own runs time backwards, both together run it forwards.
 
 **Step** (a button). One round, by hand, in whichever direction time is running.
+
+Resolume draws each frame more than once, for its output, its preview and its thumbnails, at the
+same moment. From v0.1.1 only the first draw of a moment walks the ants; the others show the same
+field, so the preview, the output and the thumbnails agree. For its first few frames the plugin
+works out whether Resolume's clock counts seconds or milliseconds by comparing it with its own.
+Before v0.1.1 every extra draw moved the reference it compared against, so with the extra draws
+late in a frame it never decided and stayed on its own clock, on which a later draw of the same
+moment walked further. More than eight draws in a row at the same moment is taken for a stopped
+clock, and then every draw counts again.
 
 ## Running it backwards
 
@@ -278,6 +301,12 @@ Turn Audio Reverse off and time follows **Reverse** again, whatever the onsets l
 just before release it didn't: the last onset's direction outlived the switch, and the ants could
 walk backwards with Reverse off. The harness now checks that it doesn't.)
 
+From v0.1.1 Audio Burst and Audio Reverse fire on the music's onsets, not on almost any rise in
+it. Before, each of Resolume's extra draws of a frame (see *The Time group*) had no time in it, and
+on such a draw the onset detector dropped its floor to zero, so nearly any rise counted, as often as
+every 80 ms. Now a draw with no time in it changes nothing; only the very first frame after a
+trigger may snap to the music, and that frame fires nothing.
+
 ## The Look group
 
 **Cell Size** (default 120 rows: 9 pixels at 1080p). From a cell a pixel tall at 1080p (1080 rows)
@@ -340,7 +369,10 @@ the clip's alpha; at 0 the clip comes back untouched, alpha and all.
 The clip decides the field's colours **once**, when the field is seeded: when the effect loads, and
 when you press Reseed, change Seed or choose *Clip* in Pattern. Each cell looks at the one pixel
 under its centre and takes its brightness, the brightest of red, green and blue times the alpha, so
-a saturated blue counts as bright as a white. That's cut into as many levels as the rule has
+a saturated blue counts as bright as a white and a white at half alpha as a half grey. (Resolume
+hands an effect its clip with the colour already multiplied by the alpha, so that's the brightest
+channel as it arrives. Before v0.1.1 the plugin multiplied by the alpha again, so a keyed clip's
+soft edges read darker than they are, often a level down.) That's cut into as many levels as the rule has
 colours, level *k* of *n* covering *k*/*n* up to (*k*+1)/*n*. Under Langton's rule, anything
 brighter than half is painted and the rest is empty; under LLRR the four quarters of the range
 become colours 0 to 3.
@@ -375,9 +407,14 @@ size.*
 
 ## The source is transparent where nothing is painted
 
-SW Langton's output is premultiplied. Empty cells are transparent, so the field layers over
-whatever is below it, and the trail on an empty cell fades out through partial transparency. Use it
-on Add or Screen for a glow, or Alpha to lay the cells over a picture.
+SW Langton writes straight alpha, which is how Resolume reads a source. Empty cells are
+transparent, so the field layers over whatever is below it, and the trail on an empty cell fades
+out through partial transparency at the rate Trail says. Use it on Add or Screen for a glow, or
+Alpha to lay the cells over a picture.
+
+Before v0.1.1 it wrote its colour already multiplied by its alpha, so Resolume counted the alpha
+twice: over other layers, the trail on an empty cell faded early, and a cell's soft edges (where a
+pixel covers only part of a cell) were a dark rim.
 
 ---
 
@@ -412,6 +449,69 @@ steps, about sixteen seconds in.
 
 ---
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the panel, has six presets for
+SW Langton and five for SW Langton Over. Neither plugin has a Preset control of its own, so all
+eleven are Arena-only. Each sets **Rule**, **Ants**, **Speed**, **Pattern**, **Density**, **Cell
+Size**, **Gap**, **Palette**, **Trail** and **Show Ants**; SW Langton Over's also set **Clip
+Colour** and **Backdrop**, and all five of them use Pattern *Clip*.
+
+**SW Langton:**
+
+- **Highway on Cue**: the recipe above. Langton's own ant (RL) on an empty grid at 1,000 steps a
+  second with Trail at 300 steps, so the highway arrives about ten seconds (10,000 steps) after
+  a reseed. 120 rows, Phosphor.
+- **Square**: the big wall. LRRRRRLLR at 10,000 steps a second on 377 rows, in Ice with a
+  3,000-step trail.
+- **Eight Ants Soup**: eight LLRR ants on a 30% soup (Density 0.3), 2,000 rounds a second on 180
+  rows, in Heat with a 10,000-step trail and a narrower Gap.
+- **Braided Road**: LLRRRLRLRLLR at 4,000 steps a second on 180 rows, in Spectrum: a knot of chaos,
+  then the wide, braided highway.
+- **Triangle**: RRLLLRLLLRRR at 2,000 steps a second on 180 rows, in Heat: the filled triangle that
+  grows and moves.
+- **Fine Mono**: four RLR ants, which grow chaotically, at 30,000 rounds a second on 720 rows, in
+  Mono with no Gap, a 1,000-step trail and Show Ants off.
+
+**SW Langton Over:**
+
+- **Logo Nibble**: *Ants chewing a logo*, above. Four RL ants at 500 rounds a second, Clip Colour
+  1 and Backdrop 0 so the clip keeps its own colours, and a 10,000-step trail.
+- **Windows**: eight LLRR ants at 3,000 rounds a second on 180 rows, in Mono with no trail and Show
+  Ants off. Clip Colour 1 and Backdrop 0 make the painted cells windows onto the clip, with a wider
+  Gap between them.
+- **Heat Map**: LRRRRRLLR, so nine levels of the clip, in Heat, with four ants at 4,000 rounds a
+  second over a 20% Backdrop.
+- **Spectrum Levels**: two LLRRRLRLRLLR ants on 250 rows: twelve levels of the clip round the hue
+  wheel, at 2,000 rounds a second.
+- **Ghost**: four LLRR ants at 3,000 rounds a second with long Ice trails (30,000 steps), the cells
+  half the clip's colour (Clip Colour 0.5), over an 80% Backdrop.
+
+`presets/arena.json`, in the source, has the exact names and values; the groups above say what each
+value does. A preset changes the field just as moving those controls by hand would:
+
+- a new **Rule** carries on over the field as it is (see *The Automaton group*);
+- a new **Ants** count puts the ants back at their start places;
+- a new **Cell Size** re-grids round the middle, and bigger cells crop the field;
+- **Pattern** reseeds only if it differs from the one you're on, so in the Over, going from one
+  preset to another doesn't read the clip again. Press **Reseed** after a preset for a fresh
+  start;
+- **Density** only acts with Pattern *Soup*, from the next reseed.
+
+There's nothing to install. The first time Arena or Avenue loads Langton, it writes them into
+`Documents/Resolume Arena/Presets/Sources/SW Langton/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Langton Over/` (Avenue's own folders in Avenue)
+before Resolume reads those folders, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Audio** (which FFT source feeds it), **Audio Burst**,
+**Audio Reverse**, **Seed** (which soup) and **Reverse** (which way time is running now) alone, and
+SW Langton Over's also leave **Mix** and Arena's own Opacity. **Step** and **Reseed** are buttons,
+so no preset presses them. Langton only replaces a preset it wrote and you haven't changed: edit one
+and yours stays, delete one and it stays gone. Delete the `SW Langton` or `SW Langton Over` folder
+to get them back, or set the environment variable `STOATWORKS_ARENA_PRESETS=off` to stop it writing
+anything.
+
+---
+
 ## How it works
 
 - **The walk** runs on the CPU, in whole numbers: a colour for every cell (up to twelve), whether an
@@ -420,6 +520,10 @@ steps, about sixteen seconds in.
 - **Time** is Resolume's clock, taken frame to frame in double precision, since it runs to
   hundreds of millions of milliseconds. Whole rounds run and the fraction carries; a jump in the
   clock, backwards or more than a second forwards, passes no time.
+- **A draw with no time in it changes nothing.** When Resolume draws the same moment again for its
+  preview or a thumbnail, the clock, the audio's onsets, the buttons and the walk stay exactly where
+  they were, and only the picture is drawn: from v0.1.1, three draws of every frame give the same
+  picture, byte for byte, as one.
 - **The state texture.** Each frame the rows the ants touched go up to the graphics card as an
   integer texture, one texel a cell. The graphics card never computes the walk, only draws it.
 - **The picture** averages the grid over each pixel's footprint, weighting every cell by the area of
@@ -442,9 +546,10 @@ median frame at the defaults:
 
 That's 1–4% of a 60 fps frame. The walk runs on the CPU, so its cost grows with Speed and Ants, not
 with the output's size. The worst case, a million rounds a second with eight ants on 1080 rows,
-measured **3.4–4.3 ms a frame** (20–26% of a 60 fps frame) when it was built; the runs for this
-release came out between 3.8 and 6.6 ms on a busier machine, so allow for the top of that. Nothing was timed inside Resolume, and nothing
-was timed on Windows.
+measured **3.4–4.3 ms a frame** (20–26% of a 60 fps frame) when it was built; the runs for v0.1.0
+came out between 3.8 and 6.6 ms on a busier machine, so allow for the top of that. v0.1.1's run
+measured 0.20–0.36 ms for SW Langton, 0.18–0.72 ms for SW Langton Over and 3.7–4.7 ms at the worst
+case. Nothing was timed inside Resolume, and nothing was timed on Windows.
 
 ---
 
@@ -472,6 +577,26 @@ brightness ahead of the effect.
 
 **The Over doesn't follow my clip.** It reads the clip once, at the seed. Press Reseed.
 
+**A preset didn't start from scratch.** A preset sets controls, it doesn't press Reseed: the field
+carries on under the new rule, and the Over doesn't read the clip again unless Pattern changed.
+Press Reseed after it (see *Presets in Resolume's preset menu*).
+
+**The preview and the output show different ants.** From v0.1.1 they shouldn't: Resolume's extra
+draws of a frame used to walk the ants on (see *The Time group*). If you still see it, it's a bug
+worth reporting, with Resolume's version.
+
+**Audio Burst fires on nearly everything.** From v0.1.1 it shouldn't: the extra draws used to
+reset the onset detector's floor (see *The Audio group*). If it still does, report it with the
+music and Resolume's version.
+
+**A dark rim round the cells, or a trail that fades too fast, over other layers.** From v0.1.1
+neither should happen (see *The source is transparent where nothing is painted*). If you see it,
+report it with the layer's blend mode.
+
+**A keyed clip's soft edges seed too few cells in the Over.** From v0.1.1 they're read at their
+real brightness (see *SW Langton Over*). If they're still dark, brighten the clip ahead of the
+effect, or try a rule with more colours.
+
 **The ants have disappeared.** Show Ants is off, or in the Over Clip Colour is near 1 and they've
 taken the clip's colour.
 
@@ -487,15 +612,26 @@ Windows  %LOCALAPPDATA%\langton\logs\langton.YYYY-MM-DD.log
 ```
 
 It records the GL vendor, renderer and version at load, which shader failed if one did, and whether
-the state buffers couldn't be allocated.
+the state buffers couldn't be allocated. From v0.1.1 the folder is made directly rather than by a
+shell command, which took a few milliseconds when the plugin set up its graphics, so an apostrophe
+in your home folder's name no longer stops the log being written. Inside Resolume, when the plugin
+writes or updates its presets, the log says how many and where.
+
+From v0.1.1 both plugins give Resolume's drawing state back as they found it, when they load,
+every frame and when they're removed. Before, loading left Resolume's vertex array and array buffer
+unbound and a texture of the plugin's bound, and every frame unbound Resolume's program, its read
+framebuffer and its textures on the first two units, for whatever Resolume drew next.
 
 ---
 
 ## Known limits
 
-- **Never loaded into Resolume on macOS.** Everything numeric was compiled, rendered and measured
-  offline against the plugins' own classes in a headless GL context, plus a load in `oxbow`. On
-  Windows, see the box at the top.
+- **In Resolume on macOS, only driven through Arena's REST API.** v0.1.1 loads in Arena 7.29 and
+  its eleven presets are listed, recalled exactly and drawn as stills on a test picture; nobody
+  has watched the ants walk in Arena's window or used it in a show. Everything numeric was
+  compiled, rendered and measured offline against the plugins' own classes in a headless GL
+  context, plus a load in `oxbow`, and the v0.1.1 fixes are proven by the harness, not in
+  Resolume. On Windows, see the box at the top; v0.1.1 on Windows: WINDOWS_PENDING.
 - **No real audio** has reached it on a Mac, only the harness's synthetic beats, and nobody has
   measured what Resolume's FFT bins hold.
 - **The grid is a torus**, with no dead edges: that's what keeps the walk reversible, and it's why
@@ -506,14 +642,14 @@ the state buffers couldn't be allocated.
 - **The walk is on the CPU**, at most 100,000 rounds a frame, with at most eight ants and twelve
   colours.
 - **The palettes and the trail are chosen by eye**: a look, not a measurement of anything.
-- **The literature was checked against Wikipedia** for this release, and every published number
+- **The literature was checked against Wikipedia** for v0.1.0, and every published number
   quoted here (the highway at 9977, its 104-step cycle, the symmetry, the square) is reproduced by
   the harness from the plugin's own walk.
 - **The only clip it's been measured on is the harness's test card.** It's never been seen on
   camera footage.
 - **Only ever run on an Apple M4 Max** on a Mac, although the macOS build contains an Intel slice,
-  and in Arena on Windows only under software rendering.
-- **No presets**, and no OpenFX version.
+  and in Arena on Windows only under software rendering (v0.1.0).
+- **No Preset control**: the eleven presets are only in Resolume's own menu. No OpenFX version.
 - **There is a browser demo** at [langton-demo.stoatworks-labs.com](https://langton-demo.stoatworks-labs.com).
   It's a port to a web page, not the plugin itself, and it has no audio.
 
