@@ -50,7 +50,7 @@ lately (the trail), and the red cell at the end of the highway is the ant.*
 > never quite is, so the verdicts are per run; both runs gave the same ones. In the source all 12
 > controls it could measure changed the picture; in the Over 15 did and Reverse was too close to
 > call. The three audio controls couldn't be tested without a sound device. Software rendering says
-> nothing about a GPU, or about speed. v0.1.1 on Windows: WINDOWS_PENDING.
+> nothing about a GPU, or about speed. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 >
 > **New in v0.1.1:** eleven presets in Resolume's own preset menu (see *Presets in Resolume's
 > preset menu*), and fixes. The preview, the output and the thumbnails show the same ants at the
@@ -631,7 +631,7 @@ framebuffer and its textures on the first two units, for whatever Resolume drew 
   has watched the ants walk in Arena's window or used it in a show. Everything numeric was
   compiled, rendered and measured offline against the plugins' own classes in a headless GL
   context, plus a load in `oxbow`, and the v0.1.1 fixes are proven by the harness, not in
-  Resolume. On Windows, see the box at the top; v0.1.1 on Windows: WINDOWS_PENDING.
+  Resolume. On Windows, see the box at the top; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 - **No real audio** has reached it on a Mac, only the harness's synthetic beats, and nobody has
   measured what Resolume's FFT bins hold.
 - **The grid is a torus**, with no dead edges: that's what keeps the walk reversible, and it's why

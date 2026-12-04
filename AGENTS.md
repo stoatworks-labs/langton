@@ -11,7 +11,7 @@ Public at github.com/stoatworks-labs/langton, released at **v0.1.0** on
 2026-10-20. **v0.1.1** adds Arena-native presets (eleven, below) and the fixes
 under "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has
 only driven it through its REST API (the presets: the first time either plugin
-was in Resolume on a Mac); v0.1.1 on Windows: WINDOWS_PENDING.
+was in Resolume on a Mac); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 ## The one idea
 
@@ -496,7 +496,7 @@ either plugin was in Resolume on a Mac. Nobody has watched it in Arena's own
 window, and nothing has been in a show.
 
 On Windows: v0.1.0 was gated in Arena 7.27.1 on win-lab (software rendering, no
-sound device; the README's status). v0.1.1 on Windows: WINDOWS_PENDING.
+sound device; the README's status). v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 Assumed: that Resolume calls the plugin as oxbow and the harness do (the repeat
 draws, straight alpha out of a source and a premultiplied clip into an effect

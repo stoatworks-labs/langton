@@ -195,7 +195,7 @@ layout, the upload, the composite or the parameter tables.
   oxbow selftest only. On Windows, v0.1.0 is gated in Arena 7.27.1 on win-lab
   (software rendering, no sound): expectation
   `~/Projects/resolume/plugin-bench/arena/expect/langton.json`.
-  v0.1.1 on Windows: WINDOWS_PENDING. No OpenFX port, no Preset control (the
+  v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped). No OpenFX port, no Preset control (the
   eleven presets are Arena-only).
 - **The demo's frame logic is v0.1.0's**: the repeat guard, the analyser's dt-0
   rule and the presets are not on the page (it draws once and has no audio);

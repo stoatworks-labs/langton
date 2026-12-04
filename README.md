@@ -7,7 +7,7 @@
 > picture, never watched moving. The other host it has met on macOS is
 > [oxbow](https://github.com/stoatworks-labs/oxbow), a real FFGL host that is not Resolume. On
 > Windows v0.1.0 loads and renders in Resolume Arena 7.27.1 under software rendering (see
-> Status); v0.1.1 on Windows: WINDOWS_PENDING. Everything below is measured by an offline harness that drives
+> Status); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped). Everything below is measured by an offline harness that drives
 > the real plugin classes in a headless GL context, on this Mac's GPU at two rasters and
 > again on Apple's software renderer. `lntest --literature` finds Langton's ant on an empty
 > grid **settling into its highway at step 9977** and repeating a 104-step cycle that moves
@@ -232,7 +232,7 @@ picture, and both runs gave the same verdicts: in the source all 12 it could mea
 the picture; in the Over 15 did and Reverse was too close to call, as the ants never stand
 still. The three audio controls could not be tested without a sound device. The expectation
 is `plugin-bench/arena/expect/langton.json`. Software rendering says nothing about a GPU or
-about speed. v0.1.1 on Windows: WINDOWS_PENDING.
+about speed. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped).
 
 What is measured, on this machine, at 1280x720 and 320x180 on the GPU and at 320x180 on
 Apple's software renderer:
@@ -271,7 +271,7 @@ What is **not** verified, and is the honest limit of this build:
   presets list, recall and draw as stills); nobody has watched the ants walk in Arena's own
   window, neither plugin has been in a show, and the v0.1.1 fixes are proven by the harness,
   not in Resolume. On Windows, v0.1.0 only under software rendering with no sound device
-  (v0.1.1 on Windows: WINDOWS_PENDING): the FFT bins and real audio are untested in a host.
+  (v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 15 checks and failed none (2 skipped)): the FFT bins and real audio are untested in a host.
 - **The grid is a torus.** Langton's highway runs off one edge and comes back on the
   other, and when it reaches its own chaos it starts new chaos. On the default 120-row
   grid that happens within a minute.
