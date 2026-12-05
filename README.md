@@ -36,15 +36,15 @@ offline harness (`lntest`), not captured from Resolume.</sub>
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/langton/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/langton/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`langton-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/langton/releases/download/v0.1.0/langton-0.1.0-macos-universal.dmg) | 435 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`langton-macos-universal.zip`](https://github.com/stoatworks-labs/langton/releases/latest/download/langton-macos-universal.zip) | 383 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`langton-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/langton/releases/download/v0.1.1/langton-0.1.1-macos-universal.dmg) | 519 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`langton-macos-universal.zip`](https://github.com/stoatworks-labs/langton/releases/latest/download/langton-macos-universal.zip) | 455 KB |
 
 </details>
 
@@ -53,8 +53,8 @@ offline harness (`lntest`), not captured from Resolume.</sub>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`langton-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/langton/releases/download/v0.1.0/langton-0.1.0-windows-x86_64-setup.exe) | 235 KB |
-| x64 · .zip archive | [`langton-windows-x86_64.zip`](https://github.com/stoatworks-labs/langton/releases/latest/download/langton-windows-x86_64.zip) | 234 KB |
+| x64 · .exe installer | [`langton-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/langton/releases/download/v0.1.1/langton-0.1.1-windows-x86_64-setup.exe) | 283 KB |
+| x64 · .zip archive | [`langton-windows-x86_64.zip`](https://github.com/stoatworks-labs/langton/releases/latest/download/langton-windows-x86_64.zip) | 288 KB |
 
 </details>
 
